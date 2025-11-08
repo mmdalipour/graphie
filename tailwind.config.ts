@@ -57,6 +57,20 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        graph: {
+          bg: "hsl(var(--graph-bg))",
+          node: "hsl(var(--graph-node))",
+          "node-border": "hsl(var(--graph-node-border))",
+          "node-hover": "hsl(var(--graph-node-hover))",
+          "node-active": "hsl(var(--graph-node-active))",
+          edge: "hsl(var(--graph-edge))",
+          "edge-active": "hsl(var(--graph-edge-active))",
+          shadow: "hsl(var(--graph-shadow))",
+        },
+      },
+      transitionTimingFunction: {
+        smooth: "var(--transition-smooth)",
+        bounce: "var(--transition-bounce)",
       },
       borderRadius: {
         lg: "var(--radius)",
