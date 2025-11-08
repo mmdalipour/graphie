@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { RelationGraph } from "@/components/graph/RelationGraph";
-import { generateSampleGraph } from "@/lib/graphData";
-import { GraphData } from "@/types/graph";
+import { Graphie } from "../../lib/components/Graphie";
+import { generateSampleGraph } from "../../lib/utils/graphData";
+import { GraphData } from "../../lib/types";
 import { Button } from "@/components/ui/button";
 import { Network, Sparkles } from "lucide-react";
 
@@ -20,10 +20,10 @@ const Index = () => {
               </div>
               <div>
                 <h1 className="text-xl font-bold tracking-tight">
-                  RelationGraph
+                  Graphie
                 </h1>
                 <p className="text-xs text-muted-foreground">
-                  Interactive graph visualization
+                  Interactive graph visualization library
                 </p>
               </div>
             </div>
@@ -62,7 +62,7 @@ const Index = () => {
           </div>
         </div>
 
-        <RelationGraph
+        <Graphie
           data={graphData}
           height={700}
           onNodeClick={(node) => {
@@ -105,7 +105,7 @@ const Index = () => {
             </div>
             <h3 className="font-semibold mb-2">Clean API</h3>
             <p className="text-sm text-muted-foreground">
-              Simple component interface with hooks. Designed for reusability and
+              Simple component interface with TypeScript support. Designed for reusability and
               type safety.
             </p>
           </div>
@@ -116,7 +116,7 @@ const Index = () => {
       <footer className="mt-16 border-t border-border bg-card/30">
         <div className="container mx-auto px-4 py-8">
           <p className="text-center text-sm text-muted-foreground">
-            Built with React + TypeScript. Ready for GPU acceleration.
+            Graphie - A powerful React graph visualization library
           </p>
         </div>
       </footer>
