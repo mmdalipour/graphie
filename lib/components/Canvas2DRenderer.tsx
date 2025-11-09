@@ -1,4 +1,4 @@
-import { useRef, useEffect, useCallback } from "react";
+import { useRef, useEffect, useCallback, useState } from "react";
 import { SimNode, SimLink, createForceSimulation } from "../utils/forceLayout";
 import { GraphData, Node } from "../types";
 
@@ -9,6 +9,7 @@ interface Canvas2DRendererProps {
   selectedNode: string | null;
   onNodeClick: (node: Node) => void;
   onNodeHover: (node: Node | null) => void;
+  resetCamera?: number;
 }
 
 export const Canvas2DRenderer = ({
@@ -18,42 +19,34 @@ export const Canvas2DRenderer = ({
   selectedNode,
   onNodeClick,
   onNodeHover,
+  resetCamera,
 }: Canvas2DRendererProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const simRef = useRef<{ nodes: SimNode[]; links: SimLink[] } | null>(null);
-  const animationRef = useRef<number>();
   const transformRef = useRef({ x: 0, y: 0, scale: 1 });
   const isDraggingRef = useRef(false);
   const lastPosRef = useRef({ x: 0, y: 0 });
   const hoveredNodeRef = useRef<SimNode | null>(null);
+  const connectedNodesRef = useRef<Set<string>>(new Set());
+  
+  // Use state for cursor to ensure it updates across all browsers
+  const [cursor, setCursor] = useState<string>("grab");
 
-  useEffect(() => {
-    const { simulation, nodes, links } = createForceSimulation(
-      data.nodes,
-      data.edges,
-      width,
-      height
-    );
-    simRef.current = { nodes, links };
+  // Get directly connected nodes (1st layer children/neighbors)
+  const getConnectedNodes = useCallback((nodeId: string): Set<string> => {
+    const connected = new Set<string>();
+    if (!simRef.current) return connected;
 
-    const animate = () => {
-      render();
-      animationRef.current = requestAnimationFrame(animate);
-    };
-
-    simulation.on("tick", () => {
-      render();
+    simRef.current.links.forEach((link) => {
+      if (link.source.id === nodeId) {
+        connected.add(link.target.id);
+      } else if (link.target.id === nodeId) {
+        connected.add(link.source.id);
+      }
     });
 
-    animate();
-
-    return () => {
-      simulation.stop();
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-      }
-    };
-  }, [data, width, height]);
+    return connected;
+  }, []);
 
   const render = useCallback(() => {
     const canvas = canvasRef.current;
@@ -73,62 +66,275 @@ export const Canvas2DRenderer = ({
     ctx.translate(transform.x, transform.y);
     ctx.scale(transform.scale, transform.scale);
 
-    // Draw links
+    // Draw links - regular links first
+    const hoveredNode = hoveredNodeRef.current;
+    const connectedNodes = connectedNodesRef.current;
+    
+    ctx.beginPath();
     ctx.strokeStyle = "#94a3b8";
     ctx.lineWidth = 1.5 / transform.scale;
     links.forEach((link) => {
-      ctx.beginPath();
+      // Skip links connected to hovered node (draw them later)
+      if (hoveredNode && (link.source.id === hoveredNode.id || link.target.id === hoveredNode.id)) {
+        return;
+      }
       ctx.moveTo(link.source.x, link.source.y);
       ctx.lineTo(link.target.x, link.target.y);
-      ctx.stroke();
     });
+    ctx.stroke();
+    
+    // Draw highlighted links connected to hovered node
+    if (hoveredNode) {
+      ctx.beginPath();
+      ctx.strokeStyle = "#fb923c"; // orange to match hovered node
+      ctx.lineWidth = 2.5 / transform.scale;
+      links.forEach((link) => {
+        if (link.source.id === hoveredNode.id || link.target.id === hoveredNode.id) {
+          ctx.moveTo(link.source.x, link.source.y);
+          ctx.lineTo(link.target.x, link.target.y);
+        }
+      });
+      ctx.stroke();
+    }
 
-    // Draw nodes
+    // Draw nodes - optimized rendering with connection highlighting
+    const nodeRadius = 8;
+    const fontSize = 12 / transform.scale;
+    
+    // Draw regular nodes first (batched)
     nodes.forEach((node) => {
       const isSelected = node.id === selectedNode;
       const isHovered = hoveredNodeRef.current?.id === node.id;
-      const nodeRadius = 8;
-
-      // Shadow
-      if (isSelected || isHovered) {
-        ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
-        ctx.shadowBlur = isSelected ? 20 : 15;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 2;
+      const isConnected = connectedNodes.has(node.id);
+      
+      if (!isSelected && !isHovered && !isConnected) {
+        // Node fill
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, nodeRadius, 0, 2 * Math.PI);
+        ctx.fillStyle = node.color || "#6366f1";
+        ctx.fill();
+        
+        // Node border
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1.5 / transform.scale;
+        ctx.stroke();
       }
-
-      // Node fill
-      ctx.beginPath();
-      ctx.arc(node.x, node.y, nodeRadius, 0, 2 * Math.PI);
-      ctx.fillStyle = node.color || (isSelected
-        ? "#3b82f6"
-        : isHovered
-        ? "#60a5fa"
-        : "#6366f1");
-      ctx.fill();
-
-      // Node border
-      ctx.strokeStyle = isSelected || isHovered
-        ? "#60a5fa"
-        : "#e2e8f0";
-      ctx.lineWidth = (isSelected ? 2.5 : 1.5) / transform.scale;
-      ctx.stroke();
-
-      ctx.shadowBlur = 0;
-
-      // Label
+    });
+    
+    // Draw connected nodes (highlighted with lighter shade of hovered node)
+    nodes.forEach((node) => {
+      const isConnected = connectedNodes.has(node.id);
+      const isSelected = node.id === selectedNode;
+      const isHovered = hoveredNodeRef.current?.id === node.id;
+      
+      if (isConnected && !isSelected && !isHovered) {
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, nodeRadius, 0, 2 * Math.PI);
+        ctx.fillStyle = node.color || "#fcd34d"; // lighter amber/yellow - softer version of hover
+        ctx.fill();
+        
+        // Border
+        ctx.strokeStyle = "#fde68a";
+        ctx.lineWidth = 2 / transform.scale;
+        ctx.stroke();
+      }
+    });
+    
+    // Draw selected/hovered nodes (on top)
+    nodes.forEach((node) => {
+      const isSelected = node.id === selectedNode;
+      const isHovered = hoveredNodeRef.current?.id === node.id;
+      
+      if (isSelected || isHovered) {
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, nodeRadius, 0, 2 * Math.PI);
+        
+        // Better color distinction
+        if (isHovered) {
+          ctx.fillStyle = node.color || "#f59e0b"; // amber/orange for hover
+        } else {
+          ctx.fillStyle = node.color || "#10b981"; // emerald green for selected
+        }
+        ctx.fill();
+        
+        // Matching border
+        ctx.strokeStyle = isHovered ? "#fbbf24" : "#34d399";
+        ctx.lineWidth = 2.5 / transform.scale;
+        ctx.stroke();
+      }
+    });
+    
+    // Draw all labels (batched text rendering)
+    ctx.font = `${fontSize}px Inter, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#1e293b";
+    nodes.forEach((node) => {
       if (node.label) {
-        const fontSize = 12 / transform.scale;
-        ctx.font = `${fontSize}px Inter, sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "top";
-        ctx.fillStyle = "#1e293b";
         ctx.fillText(node.label, node.x, node.y + nodeRadius + 4);
       }
     });
 
     ctx.restore();
   }, [width, height, selectedNode]);
+
+  useEffect(() => {
+    const { simulation, nodes, links } = createForceSimulation(
+      data,
+      width,
+      height
+    );
+    simRef.current = { nodes, links };
+
+    // Only use simulation tick for rendering - removes duplicate render loop
+    simulation.on("tick", () => {
+      render();
+    });
+
+    // Initial render
+    render();
+
+    return () => {
+      simulation.stop();
+    };
+  }, [data, width, height, render]);
+
+  // Fit graph to screen - centers and zooms to show all nodes
+  const fitToScreen = useCallback((animated: boolean = true) => {
+    if (!simRef.current || simRef.current.nodes.length === 0) return;
+    
+    const padding = 60; // Padding from edges in pixels
+    
+    // Calculate bounding box of all nodes
+    let minX = Infinity, maxX = -Infinity;
+    let minY = Infinity, maxY = -Infinity;
+    
+    simRef.current.nodes.forEach(node => {
+      minX = Math.min(minX, node.x);
+      maxX = Math.max(maxX, node.x);
+      minY = Math.min(minY, node.y);
+      maxY = Math.max(maxY, node.y);
+    });
+    
+    // Add some padding to bounding box
+    const graphWidth = maxX - minX + padding * 2;
+    const graphHeight = maxY - minY + padding * 2;
+    
+    // Calculate optimal scale to fit graph in viewport
+    const scaleX = width / graphWidth;
+    const scaleY = height / graphHeight;
+    const targetScale = Math.min(scaleX, scaleY, 1.2); // Cap at 1.2x to avoid over-zooming
+    
+    // Calculate center of the graph
+    const graphCenterX = (minX + maxX) / 2;
+    const graphCenterY = (minY + maxY) / 2;
+    
+    // Calculate canvas center
+    const canvasCenterX = width / 2;
+    const canvasCenterY = height / 2;
+    
+    // Calculate required translation to center the graph at target scale
+    const targetX = canvasCenterX - graphCenterX * targetScale;
+    const targetY = canvasCenterY - graphCenterY * targetScale;
+    
+    if (animated) {
+      // Smooth animation to new position
+      const startX = transformRef.current.x;
+      const startY = transformRef.current.y;
+      const startScale = transformRef.current.scale;
+      
+      const duration = 300; // Reduced from 500ms to 300ms for snappier camera
+      const startTime = Date.now();
+      
+      const animateTransition = () => {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        
+        // Easing function (ease-out-quad for snappier feel)
+        const easeProgress = 1 - Math.pow(1 - progress, 2);
+        
+        transformRef.current.x = startX + (targetX - startX) * easeProgress;
+        transformRef.current.y = startY + (targetY - startY) * easeProgress;
+        transformRef.current.scale = startScale + (targetScale - startScale) * easeProgress;
+        
+        render();
+        
+        if (progress < 1) {
+          requestAnimationFrame(animateTransition);
+        }
+      };
+      
+      animateTransition();
+    } else {
+      // Instant update
+      transformRef.current.x = targetX;
+      transformRef.current.y = targetY;
+      transformRef.current.scale = targetScale;
+      render();
+    }
+  }, [width, height, render]);
+
+  // Fit to screen on initial mount
+  useEffect(() => {
+    if (!simRef.current) return;
+    
+    // Wait for simulation to position nodes before fitting
+    const timer = setTimeout(() => {
+      fitToScreen(false); // No animation on initial load
+    }, 150); // Reduced from 300ms to 150ms
+    
+    return () => clearTimeout(timer);
+  }, [data, fitToScreen]);
+
+  // Fit to screen when resetCamera changes (stage changes, node clicks)
+  useEffect(() => {
+    if (resetCamera === undefined || !simRef.current) return;
+    
+    const { nodes } = simRef.current;
+    if (nodes.length === 0) return;
+
+    // Wait a bit for the simulation to stabilize after data change
+    const timer = setTimeout(() => {
+      fitToScreen(true); // Animated for user-triggered actions
+    }, 100); // Reduced from 250ms to 100ms for immediate response
+    
+    return () => clearTimeout(timer);
+  }, [resetCamera, fitToScreen]);
+
+  // Handle zoom with native wheel event for better control
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const handleWheelNative = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      const scaleFactor = e.deltaY > 0 ? 0.9 : 1.1;
+      const newScale = Math.max(
+        0.1,
+        Math.min(5, transformRef.current.scale * scaleFactor)
+      );
+
+      transformRef.current.x =
+        mouseX - ((mouseX - transformRef.current.x) * newScale) / transformRef.current.scale;
+      transformRef.current.y =
+        mouseY - ((mouseY - transformRef.current.y) * newScale) / transformRef.current.scale;
+      transformRef.current.scale = newScale;
+
+      render();
+    };
+
+    canvas.addEventListener("wheel", handleWheelNative, { passive: false });
+
+    return () => {
+      canvas.removeEventListener("wheel", handleWheelNative);
+    };
+  }, [render]);
 
   const getNodeAtPosition = useCallback(
     (x: number, y: number): SimNode | null => {
@@ -163,6 +369,7 @@ export const Canvas2DRenderer = ({
       } else {
         isDraggingRef.current = true;
         lastPosRef.current = { x: e.clientX, y: e.clientY };
+        setCursor("grabbing");
       }
     },
     [getNodeAtPosition, onNodeClick]
@@ -185,45 +392,61 @@ export const Canvas2DRenderer = ({
         render();
       } else {
         const node = getNodeAtPosition(x, y);
+        
+        // Always update cursor based on what's under the mouse
+        setCursor(node ? "pointer" : "grab");
+        
+        // Only update hover state and render if node changed
         if (node !== hoveredNodeRef.current) {
           hoveredNodeRef.current = node;
+          
+          // Update connected nodes when hovering
+          if (node) {
+            connectedNodesRef.current = getConnectedNodes(node.id);
+          } else {
+            connectedNodesRef.current = new Set();
+          }
+          
           onNodeHover(node);
           render();
         }
       }
     },
-    [getNodeAtPosition, onNodeHover, render]
+    [getNodeAtPosition, onNodeHover, render, getConnectedNodes]
   );
 
-  const handleMouseUp = useCallback(() => {
-    isDraggingRef.current = false;
-  }, []);
-
-  const handleWheel = useCallback(
-    (e: React.WheelEvent<HTMLCanvasElement>) => {
-      e.preventDefault();
+  const handleMouseUp = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (isDraggingRef.current) {
+      isDraggingRef.current = false;
+      
+      // Check if mouse is over a node after releasing
       const rect = canvasRef.current?.getBoundingClientRect();
-      if (!rect) return;
+      if (rect) {
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const node = getNodeAtPosition(x, y);
+        setCursor(node ? "pointer" : "grab");
+      }
+    }
+  }, [getNodeAtPosition]);
 
-      const mouseX = e.clientX - rect.left;
-      const mouseY = e.clientY - rect.top;
-
-      const scaleFactor = e.deltaY > 0 ? 0.9 : 1.1;
-      const newScale = Math.max(
-        0.1,
-        Math.min(5, transformRef.current.scale * scaleFactor)
-      );
-
-      transformRef.current.x =
-        mouseX - ((mouseX - transformRef.current.x) * newScale) / transformRef.current.scale;
-      transformRef.current.y =
-        mouseY - ((mouseY - transformRef.current.y) * newScale) / transformRef.current.scale;
-      transformRef.current.scale = newScale;
-
+  const handleMouseLeave = useCallback(() => {
+    // Reset dragging state
+    if (isDraggingRef.current) {
+      isDraggingRef.current = false;
+    }
+    
+    // Clear hover state when mouse leaves
+    if (hoveredNodeRef.current) {
+      hoveredNodeRef.current = null;
+      connectedNodesRef.current = new Set();
+      onNodeHover(null);
       render();
-    },
-    [render]
-  );
+    }
+    
+    // Reset cursor
+    setCursor("grab");
+  }, [onNodeHover, render]);
 
   return (
     <canvas
@@ -233,9 +456,8 @@ export const Canvas2DRenderer = ({
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
-      onWheel={handleWheel}
-      style={{ cursor: hoveredNodeRef.current ? "pointer" : "grab" }}
+      onMouseLeave={handleMouseLeave}
+      style={{ cursor }}
     />
   );
 };

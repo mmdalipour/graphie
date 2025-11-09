@@ -17,6 +17,7 @@ export const Graphie = ({
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [history, setHistory] = useState<GraphData[]>([]);
   const [isAnimating, setIsAnimating] = useState(false);
+  const [resetCamera, setResetCamera] = useState(0);
 
   useEffect(() => {
     if (containerRef.current) {
@@ -47,11 +48,14 @@ export const Graphie = ({
       // Get neighborhood
       const neighborhood = getNeighborhood(node.id, data, 2);
 
-      // Animate transition
+      // Immediate transition - no animation delay
+      setGraphData(neighborhood);
+      setResetCamera(prev => prev + 1); // Trigger camera reset
+      
+      // Short cooldown to prevent accidental double-clicks
       setTimeout(() => {
-        setGraphData(neighborhood);
         setIsAnimating(false);
-      }, 350);
+      }, 100);
 
       onNodeClick?.(node);
     },
@@ -59,7 +63,7 @@ export const Graphie = ({
   );
 
   const handleNodeHover = useCallback((node: Node | null) => {
-    document.body.style.cursor = node ? "pointer" : "grab";
+    // Cursor is now handled by Canvas2DRenderer
   }, []);
 
   const baseClassName = "graphie-container relative rounded-2xl overflow-hidden shadow-xl";
@@ -70,6 +74,7 @@ export const Graphie = ({
       ref={containerRef}
       className={combinedClassName}
       style={{ 
+        position: 'relative',
         width, 
         height,
         border: '1px solid #e2e8f0',
@@ -83,6 +88,7 @@ export const Graphie = ({
         selectedNode={selectedNode}
         onNodeClick={handleNodeClick}
         onNodeHover={handleNodeHover}
+        resetCamera={resetCamera}
       />
 
       {/* Stats overlay */}
@@ -92,13 +98,14 @@ export const Graphie = ({
           position: 'absolute',
           bottom: '16px',
           left: '16px',
-          zIndex: 10,
+          zIndex: 100,
           padding: '12px',
-          background: 'rgba(255, 255, 255, 0.9)',
+          background: 'rgba(255, 255, 255, 0.95)',
           backdropFilter: 'blur(8px)',
           borderRadius: '8px',
           boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-          fontSize: '14px'
+          fontSize: '14px',
+          pointerEvents: 'none'
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -130,20 +137,25 @@ export const Graphie = ({
             setIsAnimating(true);
             const previousState = history[history.length - 1];
             setHistory((prev) => prev.slice(0, -1));
+            
+            // Immediate transition - no animation delay
+            setGraphData(previousState);
+            setResetCamera(prev => prev + 1); // Trigger camera reset
+            setSelectedNode(null);
+            
+            // Short cooldown to prevent accidental double-clicks
             setTimeout(() => {
-              setGraphData(previousState);
-              setSelectedNode(null);
               setIsAnimating(false);
-            }, 350);
+            }, 100);
           }}
           className="graphie-back-button"
           style={{
             position: 'absolute',
             top: '16px',
             right: '16px',
-            zIndex: 10,
+            zIndex: 100,
             padding: '8px 16px',
-            background: 'rgba(255, 255, 255, 0.9)',
+            background: 'rgba(255, 255, 255, 0.95)',
             backdropFilter: 'blur(8px)',
             borderRadius: '8px',
             border: '1px solid #e2e8f0',
@@ -154,7 +166,7 @@ export const Graphie = ({
             boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
           }}
           onMouseOver={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 1)'}
-          onMouseOut={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.9)'}
+          onMouseOut={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.95)'}
         >
           ← Back
         </button>

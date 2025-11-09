@@ -17,6 +17,16 @@ export interface Edge {
 export interface GraphData {
   nodes: Node[];
   edges: Edge[];
+  // Optional: explicitly define separate graph groups
+  // If not provided, disconnected components will be auto-detected
+  groups?: GraphGroup[];
+}
+
+export interface GraphGroup {
+  id: string;
+  nodeIds: string[];
+  position?: { x: number; y: number }; // Optional fixed position for the group center
+  label?: string;
 }
 
 export interface GraphOptions {

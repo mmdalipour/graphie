@@ -114,10 +114,10 @@ function App() {
           Reset
         </button>
         
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: '15px', alignItems: 'center' }}>
-          <span>Nodes: <strong>{graphData.nodes.length}</strong></span>
-          <span>Edges: <strong>{graphData.edges.length}</strong></span>
-        </div>
+          <div style={{ marginLeft: 'auto', display: 'flex', gap: '15px', alignItems: 'center' }}>
+            <span>Nodes: <strong>{graphData.nodes.length}</strong></span>
+            <span>Edges: <strong>{graphData.edges.length}</strong></span>
+          </div>
       </div>
       
       <Graphie

@@ -6,7 +6,8 @@
   "scripts": {
     "dev:basic": "vite examples/basic",
     "dev:custom": "vite examples/custom",
-    "dev:interactive": "vite examples/interactive"
+    "dev:interactive": "vite examples/interactive",
+    "dev:multi-graph": "vite examples/multi-graph"
   },
   "dependencies": {
     "react": "^18.3.1",

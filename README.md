@@ -1,6 +1,6 @@
 # Graphie
 
-A powerful and lightweight React graph visualization library with interactive force-directed layouts built on D3-force and Canvas 2D rendering.
+A powerful and lightweight React graph visualization library with interactive force-directed layouts built with a custom physics simulation engine and Canvas 2D rendering.
 
 [![npm version](https://img.shields.io/npm/v/graphie.svg)](https://www.npmjs.com/package/graphie)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
@@ -8,12 +8,14 @@ A powerful and lightweight React graph visualization library with interactive fo
 ## Features
 
 - 🚀 **High Performance**: Canvas 2D rendering for smooth interactions with large graphs
-- ⚡ **Force-Directed Layout**: Physics-based layout using D3-force simulation
+- ⚡ **Force-Directed Layout**: Physics-based layout using custom simulation engine
 - 🎨 **Customizable**: Custom node colors, sizes, and styling
 - 🖱️ **Interactive**: Pan, zoom, click, and hover interactions out of the box
-- 📦 **Lightweight**: Minimal dependencies, only requires React and D3-force
+- 📦 **Lightweight**: Zero dependencies, only requires React
 - 🎯 **TypeScript**: Full TypeScript support with type definitions
 - 🔍 **Neighborhood Exploration**: Click nodes to explore their connected subgraphs
+- ⚙️ **Custom Physics**: Built-in force simulation with link, charge, center, and collision forces
+- 🔀 **Multiple Separated Graphs**: Automatically detects and displays disconnected graph components in a single canvas
 
 ## Installation
 
@@ -70,6 +72,7 @@ The main component for rendering graph visualizations.
 type GraphData = {
   nodes: Node[];
   edges: Edge[];
+  groups?: GraphGroup[];  // Optional: explicitly define separate graph groups
 };
 ```
 
@@ -97,6 +100,17 @@ type Edge = {
 };
 ```
 
+#### GraphGroup
+
+```typescript
+type GraphGroup = {
+  id: string;                          // Unique identifier for the group
+  nodeIds: string[];                   // IDs of nodes in this group
+  position?: { x: number; y: number }; // Optional fixed position for the group center
+  label?: string;                      // Optional label for the group
+};
+```
+
 #### GraphOptions
 
 ```typescript
@@ -121,6 +135,16 @@ import { generateSampleGraph } from 'graphie';
 const sampleData = generateSampleGraph();
 ```
 
+#### generateMultipleGraphs()
+
+Generates multiple separated graphs for demonstration of the multi-graph feature.
+
+```typescript
+import { generateMultipleGraphs } from 'graphie';
+
+const multiGraphData = generateMultipleGraphs();
+```
+
 #### getNeighborhood(nodeId, data, depth)
 
 Gets the neighborhood subgraph of a specific node up to a certain depth.
@@ -135,6 +159,38 @@ const neighborhood = getNeighborhood('node-1', graphData, 2);
 - `nodeId` (string): The ID of the node to start from
 - `data` (GraphData): The complete graph data
 - `depth` (number): How many levels deep to traverse (default: 1)
+
+#### detectGraphComponents(data)
+
+Automatically detects disconnected graph components using a breadth-first search algorithm.
+
+```typescript
+import { detectGraphComponents } from 'graphie';
+
+const components = detectGraphComponents(graphData);
+console.log(`Found ${components.length} separated graphs`);
+```
+
+**Parameters:**
+- `data` (GraphData): The graph data to analyze
+
+**Returns:** Array of `GraphGroup` objects representing disconnected components
+
+#### calculateBoundingBox(nodes)
+
+Calculates the bounding box for a set of nodes.
+
+```typescript
+import { calculateBoundingBox } from 'graphie';
+
+const bbox = calculateBoundingBox(nodes);
+console.log(`Width: ${bbox.width}, Height: ${bbox.height}`);
+```
+
+**Parameters:**
+- `nodes` (Node[]): Array of nodes with x and y positions
+
+**Returns:** Object containing `minX`, `minY`, `maxX`, `maxY`, `width`, `height`, `centerX`, `centerY`
 
 ## Examples
 
@@ -251,6 +307,65 @@ function DynamicGraph() {
 }
 ```
 
+### Multiple Separated Graphs
+
+Graphie automatically detects and displays disconnected graph components in a single canvas. Each component is positioned in its own region and maintains independent physics simulation.
+
+```tsx
+import { Graphie, generateMultipleGraphs, detectGraphComponents } from 'graphie';
+
+function MultiGraphExample() {
+  const graphData = generateMultipleGraphs();
+  const components = detectGraphComponents(graphData);
+
+  return (
+    <div>
+      <p>Detected {components.length} separated graphs</p>
+      <Graphie data={graphData} height={700} />
+    </div>
+  );
+}
+```
+
+You can also manually define graph groups with custom positions:
+
+```tsx
+import { Graphie, GraphData } from 'graphie';
+
+function CustomGroupedGraphs() {
+  const data: GraphData = {
+    nodes: [
+      // Graph 1
+      { id: '1', label: 'A', color: '#ff6b6b' },
+      { id: '2', label: 'B', color: '#ff6b6b' },
+      // Graph 2
+      { id: '3', label: 'C', color: '#4ecdc4' },
+      { id: '4', label: 'D', color: '#4ecdc4' },
+    ],
+    edges: [
+      { source: '1', target: '2' },
+      { source: '3', target: '4' },
+    ],
+    groups: [
+      {
+        id: 'group1',
+        nodeIds: ['1', '2'],
+        label: 'Team A',
+        position: { x: 200, y: 300 } // Optional fixed position
+      },
+      {
+        id: 'group2',
+        nodeIds: ['3', '4'],
+        label: 'Team B',
+        position: { x: 600, y: 300 }
+      }
+    ]
+  };
+
+  return <Graphie data={data} height={600} />;
+}
+```
+
 ## Features in Detail
 
 ### Pan and Zoom
@@ -267,11 +382,11 @@ Users can:
 
 ### Force-Directed Layout
 
-The graph uses D3-force simulation with:
-- **Link force**: Keeps connected nodes at a comfortable distance
+The graph uses a custom physics simulation engine with:
+- **Link force**: Keeps connected nodes at a comfortable distance using spring-like forces
 - **Charge force**: Applies repulsion between nodes to prevent overlap
 - **Center force**: Pulls nodes toward the center of the canvas
-- **Collision force**: Prevents nodes from overlapping
+- **Collision force**: Prevents nodes from overlapping with configurable collision radius
 
 ### Neighborhood Exploration
 
@@ -280,6 +395,31 @@ When a node is clicked, the graph automatically:
 2. Finds all nodes within 2 degrees of separation
 3. Smoothly transitions to show only the neighborhood
 4. Shows a "Back" button to return to the previous view
+
+### Multiple Separated Graphs
+
+Graphie intelligently handles disconnected graph components:
+
+#### Automatic Detection
+- Uses breadth-first search to identify disconnected components
+- No configuration needed - works automatically with any graph data
+- Components are detected when there are no edges connecting different groups of nodes
+
+#### Smart Layout
+- Multiple graphs are arranged in a grid layout for optimal viewing
+- Grid dimensions automatically calculated based on number of components
+- Each component gets its own space with configurable padding
+
+#### Independent Physics
+- Each graph component has its own force simulation
+- Nodes within a component interact with each other
+- Components are kept separated by repulsion forces
+- Maintains the hexagonal layout pattern within each component
+
+#### Manual Control (Optional)
+- Optionally specify graph groups explicitly via the `groups` property
+- Define custom positions for each component
+- Add labels to identify different graph groups
 
 ## Browser Support
 
@@ -291,9 +431,10 @@ Graphie works in all modern browsers that support:
 ## Performance
 
 - Optimized Canvas 2D rendering
-- Efficient force simulation from D3
+- Efficient custom force simulation with optimized physics calculations
 - Handles graphs with hundreds of nodes smoothly
-- RequestAnimationFrame for smooth animations
+- RequestAnimationFrame for smooth 60fps animations
+- No external dependencies for maximum performance
 
 ## Contributing
 
@@ -307,5 +448,5 @@ MIT © Graphie
 
 Built with:
 - [React](https://reactjs.org/)
-- [D3-force](https://github.com/d3/d3-force)
 - Canvas 2D API
+- Custom physics simulation engine

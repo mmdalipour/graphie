@@ -18,6 +18,9 @@ npm run dev:custom
 
 # Run interactive example
 npm run dev:interactive
+
+# Run multi-graph example
+npm run dev:multi-graph
 ```
 
 ## Examples
@@ -30,4 +33,7 @@ Demonstrates how to use custom graph data with colored nodes and shows node info
 
 ### Interactive Example
 Shows how to dynamically modify the graph by adding nodes and edges in real-time.
+
+### Multi-Graph Example
+Demonstrates how to display multiple completely separated graphs in a single canvas. Shows automatic component detection and grid-based layout.
 
