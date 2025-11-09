@@ -1,6 +1,6 @@
 import { useRef, useEffect, useCallback, useState } from "react";
 import { SimNode, SimLink, createForceSimulation } from "../utils/forceLayout";
-import { GraphData, Node } from "../types";
+import { GraphData, Node, GraphConfig } from "../types";
 
 interface Canvas2DRendererProps {
   data: GraphData;
@@ -10,6 +10,7 @@ interface Canvas2DRendererProps {
   onNodeClick: (node: Node) => void;
   onNodeHover: (node: Node | null) => void;
   resetCamera?: number;
+  config: GraphConfig;
 }
 
 export const Canvas2DRenderer = ({
@@ -20,6 +21,7 @@ export const Canvas2DRenderer = ({
   onNodeClick,
   onNodeHover,
   resetCamera,
+  config,
 }: Canvas2DRendererProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const simRef = useRef<{ nodes: SimNode[]; links: SimLink[] } | null>(null);
@@ -46,7 +48,7 @@ export const Canvas2DRenderer = ({
     });
 
     return connected;
-  }, []);
+  }, [config]);
 
   const render = useCallback(() => {
     const canvas = canvasRef.current;
@@ -71,8 +73,8 @@ export const Canvas2DRenderer = ({
     const connectedNodes = connectedNodesRef.current;
     
     ctx.beginPath();
-    ctx.strokeStyle = "#94a3b8";
-    ctx.lineWidth = 1.5 / transform.scale;
+    ctx.strokeStyle = config.edge?.defaultColor || "#94a3b8";
+    ctx.lineWidth = (config.edge?.defaultWidth || 1.5) / transform.scale;
     links.forEach((link) => {
       // Skip links connected to hovered node (draw them later)
       if (hoveredNode && (link.source.id === hoveredNode.id || link.target.id === hoveredNode.id)) {
@@ -86,8 +88,8 @@ export const Canvas2DRenderer = ({
     // Draw highlighted links connected to hovered node
     if (hoveredNode) {
       ctx.beginPath();
-      ctx.strokeStyle = "#fb923c"; // orange to match hovered node
-      ctx.lineWidth = 2.5 / transform.scale;
+      ctx.strokeStyle = config.edge?.highlightedColor || "#fb923c";
+      ctx.lineWidth = (config.edge?.highlightedWidth || 2.5) / transform.scale;
       links.forEach((link) => {
         if (link.source.id === hoveredNode.id || link.target.id === hoveredNode.id) {
           ctx.moveTo(link.source.x, link.source.y);
@@ -98,8 +100,9 @@ export const Canvas2DRenderer = ({
     }
 
     // Draw nodes - optimized rendering with connection highlighting
-    const nodeRadius = 8;
-    const fontSize = 12 / transform.scale;
+    const nodeRadius = config.node?.radius || 8;
+    const fontSize = (config.node?.fontSize || 12) / transform.scale;
+    const borderWidth = (config.node?.borderWidth || 1.5) / transform.scale;
     
     // Draw regular nodes first (batched)
     nodes.forEach((node) => {
@@ -111,12 +114,12 @@ export const Canvas2DRenderer = ({
         // Node fill
         ctx.beginPath();
         ctx.arc(node.x, node.y, nodeRadius, 0, 2 * Math.PI);
-        ctx.fillStyle = node.color || "#6366f1";
+        ctx.fillStyle = node.color || config.node?.defaultColor || "#6366f1";
         ctx.fill();
         
         // Node border
-        ctx.strokeStyle = "#e2e8f0";
-        ctx.lineWidth = 1.5 / transform.scale;
+        ctx.strokeStyle = config.node?.borderColor || "#e2e8f0";
+        ctx.lineWidth = borderWidth;
         ctx.stroke();
       }
     });
@@ -130,13 +133,9 @@ export const Canvas2DRenderer = ({
       if (isConnected && !isSelected && !isHovered) {
         ctx.beginPath();
         ctx.arc(node.x, node.y, nodeRadius, 0, 2 * Math.PI);
-        ctx.fillStyle = node.color || "#fcd34d"; // lighter amber/yellow - softer version of hover
+        ctx.fillStyle = node.color || config.node?.connectedColor || "#fcd34d";
         ctx.fill();
-        
-        // Border
-        ctx.strokeStyle = "#fde68a";
-        ctx.lineWidth = 2 / transform.scale;
-        ctx.stroke();
+        // No border for connected nodes on hover
       }
     });
     
@@ -151,16 +150,18 @@ export const Canvas2DRenderer = ({
         
         // Better color distinction
         if (isHovered) {
-          ctx.fillStyle = node.color || "#f59e0b"; // amber/orange for hover
+          ctx.fillStyle = node.color || config.node?.hoveredColor || "#f59e0b";
         } else {
-          ctx.fillStyle = node.color || "#10b981"; // emerald green for selected
+          ctx.fillStyle = node.color || config.node?.selectedColor || "#10b981";
         }
         ctx.fill();
         
-        // Matching border
-        ctx.strokeStyle = isHovered ? "#fbbf24" : "#34d399";
-        ctx.lineWidth = 2.5 / transform.scale;
-        ctx.stroke();
+        // Draw border only for selected nodes, not hovered
+        if (isSelected && !isHovered) {
+          ctx.strokeStyle = config.node?.selectedBorderColor || "#34d399";
+          ctx.lineWidth = (borderWidth * 1.6);
+          ctx.stroke();
+        }
       }
     });
     
@@ -168,7 +169,7 @@ export const Canvas2DRenderer = ({
     ctx.font = `${fontSize}px Inter, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillStyle = "#1e293b";
+    ctx.fillStyle = config.node?.labelColor || "#1e293b";
     nodes.forEach((node) => {
       if (node.label) {
         ctx.fillText(node.label, node.x, node.y + nodeRadius + 4);
@@ -176,7 +177,7 @@ export const Canvas2DRenderer = ({
     });
 
     ctx.restore();
-  }, [width, height, selectedNode]);
+  }, [width, height, selectedNode, config]);
 
   useEffect(() => {
     const { simulation, nodes, links } = createForceSimulation(
@@ -203,7 +204,7 @@ export const Canvas2DRenderer = ({
   const fitToScreen = useCallback((animated: boolean = true) => {
     if (!simRef.current || simRef.current.nodes.length === 0) return;
     
-    const padding = 60; // Padding from edges in pixels
+    const padding = config.camera?.fitPadding || 60;
     
     // Calculate bounding box of all nodes
     let minX = Infinity, maxX = -Infinity;
@@ -243,7 +244,7 @@ export const Canvas2DRenderer = ({
       const startY = transformRef.current.y;
       const startScale = transformRef.current.scale;
       
-      const duration = 300; // Reduced from 500ms to 300ms for snappier camera
+      const duration = config.camera?.animationDuration || 300;
       const startTime = Date.now();
       
       const animateTransition = () => {
@@ -272,7 +273,7 @@ export const Canvas2DRenderer = ({
       transformRef.current.scale = targetScale;
       render();
     }
-  }, [width, height, render]);
+  }, [width, height, render, config]);
 
   // Fit to screen on initial mount
   useEffect(() => {
@@ -315,9 +316,11 @@ export const Canvas2DRenderer = ({
       const mouseY = e.clientY - rect.top;
 
       const scaleFactor = e.deltaY > 0 ? 0.9 : 1.1;
+      const minZoom = config.camera?.minZoom || 0.1;
+      const maxZoom = config.camera?.maxZoom || 5;
       const newScale = Math.max(
-        0.1,
-        Math.min(5, transformRef.current.scale * scaleFactor)
+        minZoom,
+        Math.min(maxZoom, transformRef.current.scale * scaleFactor)
       );
 
       transformRef.current.x =

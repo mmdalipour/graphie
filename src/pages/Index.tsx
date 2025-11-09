@@ -1,17 +1,25 @@
 import { useState } from "react";
 import { Graphie } from "../../lib/components/Graphie";
-import { generateSampleGraph, generateMultipleGraphs, detectGraphComponents } from "../../lib/utils/graphData";
+import {
+  generateSampleGraph,
+  generateMultipleGraphs,
+  detectGraphComponents,
+} from "../../lib/utils/graphData";
 import { GraphData } from "../../lib/types";
 
 const Index = () => {
-  const [mode, setMode] = useState<'single' | 'multi'>('single');
-  const [graphData, setGraphData] = useState<GraphData>(() => generateSampleGraph());
-  
+  const [mode, setMode] = useState<"single" | "multi">("single");
+  const [graphData, setGraphData] = useState<GraphData>(() =>
+    generateSampleGraph()
+  );
+
   const components = detectGraphComponents(graphData);
-  
-  const handleModeToggle = (newMode: 'single' | 'multi') => {
+
+  const handleModeToggle = (newMode: "single" | "multi") => {
     setMode(newMode);
-    setGraphData(newMode === 'single' ? generateSampleGraph() : generateMultipleGraphs());
+    setGraphData(
+      newMode === "single" ? generateSampleGraph() : generateMultipleGraphs()
+    );
   };
 
   return (
@@ -21,9 +29,7 @@ const Index = () => {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-xl font-bold tracking-tight">
-                Graphie
-              </h1>
+              <h1 className="text-xl font-bold tracking-tight">Graphie</h1>
               <p className="text-xs text-muted-foreground">
                 Interactive graph visualization library
               </p>
@@ -48,36 +54,57 @@ const Index = () => {
         <div className="mb-6 flex gap-4 items-center">
           <div className="flex gap-2 p-1 bg-card rounded-lg border border-border">
             <button
-              onClick={() => handleModeToggle('single')}
+              onClick={() => handleModeToggle("single")}
               className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                mode === 'single' 
-                  ? 'bg-primary text-primary-foreground shadow-sm' 
-                  : 'text-muted-foreground hover:text-foreground'
+                mode === "single"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               Single Graph
             </button>
             <button
-              onClick={() => handleModeToggle('multi')}
+              onClick={() => handleModeToggle("multi")}
               className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                mode === 'multi' 
-                  ? 'bg-primary text-primary-foreground shadow-sm' 
-                  : 'text-muted-foreground hover:text-foreground'
+                mode === "multi"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               Multiple Graphs
             </button>
           </div>
-          
-          {mode === 'multi' && (
+
+          {mode === "multi" && (
             <div className="text-sm text-muted-foreground">
-              Detected {components.length} separated graph{components.length !== 1 ? 's' : ''}
+              Detected {components.length} separated graph
+              {components.length !== 1 ? "s" : ""}
             </div>
           )}
         </div>
 
         <Graphie
           data={graphData}
+          config={{
+            node: {
+              defaultColor: "#6366f1",
+              hoveredColor: "#f59e0b",
+              selectedColor: "#10b981",
+              connectedColor: "#fcd34d",
+              radius: 8,
+            },
+            edge: {
+              defaultColor: "#94a3b8",
+              highlightedColor: "#fb923c",
+            },
+            stats: {
+              show: true,
+              position: "bottom-left",
+            },
+            backButton: {
+              position: "top-right",
+            },
+          }}
           height={700}
           onNodeClick={(node) => {
             console.log("Clicked node:", node);
@@ -89,24 +116,24 @@ const Index = () => {
           <div className="p-6 rounded-2xl bg-card border border-border">
             <h3 className="font-semibold mb-2">Interactive Exploration</h3>
             <p className="text-sm text-muted-foreground">
-              Click nodes to drill down into neighborhoods. Navigate back through
-              your exploration history.
+              Click nodes to drill down into neighborhoods. Navigate back
+              through your exploration history.
             </p>
           </div>
 
           <div className="p-6 rounded-2xl bg-card border border-border">
             <h3 className="font-semibold mb-2">Multiple Separated Graphs</h3>
             <p className="text-sm text-muted-foreground">
-              Automatically detects and displays multiple disconnected graphs in a single canvas.
-              Each graph maintains its own layout and physics.
+              Automatically detects and displays multiple disconnected graphs in
+              a single canvas. Each graph maintains its own layout and physics.
             </p>
           </div>
 
           <div className="p-6 rounded-2xl bg-card border border-border">
             <h3 className="font-semibold mb-2">Clean API</h3>
             <p className="text-sm text-muted-foreground">
-              Simple component interface with TypeScript support. Designed for reusability and
-              type safety.
+              Simple component interface with TypeScript support. Designed for
+              reusability and type safety.
             </p>
           </div>
         </div>

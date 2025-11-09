@@ -12,6 +12,7 @@ export type {
   Edge, 
   GraphOptions, 
   GraphieProps,
-  GraphGroup
+  GraphGroup,
+  GraphConfig
 } from './types/index';
 

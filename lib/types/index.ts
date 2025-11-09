@@ -29,6 +29,59 @@ export interface GraphGroup {
   label?: string;
 }
 
+export interface GraphConfig {
+  // Node styling
+  node?: {
+    defaultColor?: string;
+    selectedColor?: string;
+    hoveredColor?: string;
+    connectedColor?: string;
+    radius?: number;
+    borderColor?: string;
+    hoveredBorderColor?: string;
+    selectedBorderColor?: string;
+    connectedBorderColor?: string;
+    borderWidth?: number;
+    fontSize?: number;
+    labelColor?: string;
+  };
+  // Edge styling
+  edge?: {
+    defaultColor?: string;
+    highlightedColor?: string;
+    defaultWidth?: number;
+    highlightedWidth?: number;
+  };
+  // Container styling
+  container?: {
+    background?: string;
+    border?: string;
+  };
+  // Stats overlay styling
+  stats?: {
+    show?: boolean;
+    background?: string;
+    textColor?: string;
+    secondaryTextColor?: string;
+    position?: 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
+  };
+  // Back button styling
+  backButton?: {
+    background?: string;
+    textColor?: string;
+    border?: string;
+    position?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+  };
+  // Camera and animation
+  camera?: {
+    initialZoom?: number;
+    minZoom?: number;
+    maxZoom?: number;
+    fitPadding?: number;
+    animationDuration?: number;
+  };
+}
+
 export interface GraphOptions {
   maxVisibleNodes?: number;
   animation?: {
@@ -42,6 +95,7 @@ export interface GraphieProps {
   width?: string | number;
   height?: number;
   onNodeClick?: (node: Node) => void;
+  config?: GraphConfig;
   options?: GraphOptions;
   className?: string;
 }

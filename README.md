@@ -9,8 +9,8 @@ A powerful and lightweight React graph visualization library with interactive fo
 
 - 🚀 **High Performance**: Canvas 2D rendering for smooth interactions with large graphs
 - ⚡ **Force-Directed Layout**: Physics-based layout using custom simulation engine
-- 🎨 **Customizable**: Custom node colors, sizes, and styling
-- 🖱️ **Interactive**: Pan, zoom, click, and hover interactions out of the box
+- 🎨 **Fully Configurable**: Comprehensive configuration for colors, sizes, styling, and behavior - customize nodes, edges, containers, overlays, and camera settings
+- 🖱️ **Interactive**: Pan, zoom, click, and hover interactions out of the box with visual feedback
 - 📦 **Lightweight**: Zero dependencies, only requires React
 - 🎯 **TypeScript**: Full TypeScript support with type definitions
 - 🔍 **Neighborhood Exploration**: Click nodes to explore their connected subgraphs
@@ -61,6 +61,7 @@ The main component for rendering graph visualizations.
 | `width` | `string \| number` | `"100%"` | Width of the graph container |
 | `height` | `number` | `600` | Height of the graph container in pixels |
 | `onNodeClick` | `(node: Node) => void` | `undefined` | Callback fired when a node is clicked |
+| `config` | `GraphConfig` | `{}` | Visual configuration options for styling nodes, edges, and UI elements |
 | `options` | `GraphOptions` | `{}` | Additional configuration options |
 | `className` | `string` | `""` | Additional CSS classes for the container |
 
@@ -108,6 +109,65 @@ type GraphGroup = {
   nodeIds: string[];                   // IDs of nodes in this group
   position?: { x: number; y: number }; // Optional fixed position for the group center
   label?: string;                      // Optional label for the group
+};
+```
+
+#### GraphConfig
+
+Complete visual configuration for customizing the graph appearance and behavior.
+
+```typescript
+type GraphConfig = {
+  // Node styling
+  node?: {
+    defaultColor?: string;         // Default node color (default: "#6366f1")
+    selectedColor?: string;        // Color when node is selected (default: "#10b981")
+    hoveredColor?: string;         // Color when node is hovered (default: "#f59e0b")
+    connectedColor?: string;       // Color for nodes connected to hovered node (default: "#fcd34d")
+    radius?: number;               // Node radius in pixels (default: 8)
+    borderColor?: string;          // Default border color (default: "#e2e8f0")
+    hoveredBorderColor?: string;   // Border color when hovered (default: "#fbbf24")
+    selectedBorderColor?: string;  // Border color when selected (default: "#34d399")
+    connectedBorderColor?: string; // Border color for connected nodes (default: "#fde68a")
+    borderWidth?: number;          // Border width in pixels (default: 1.5)
+    fontSize?: number;             // Label font size in pixels (default: 12)
+    labelColor?: string;           // Label text color (default: "#1e293b")
+  };
+  // Edge styling
+  edge?: {
+    defaultColor?: string;         // Default edge color (default: "#94a3b8")
+    highlightedColor?: string;     // Color for edges connected to hovered node (default: "#fb923c")
+    defaultWidth?: number;         // Default edge width in pixels (default: 1.5)
+    highlightedWidth?: number;     // Width for highlighted edges (default: 2.5)
+  };
+  // Container styling
+  container?: {
+    background?: string;           // Background color (default: "#ffffff")
+    border?: string;               // Border style (default: "1px solid #e2e8f0")
+  };
+  // Stats overlay styling
+  stats?: {
+    show?: boolean;                // Show/hide stats overlay (default: true)
+    background?: string;           // Background color (default: "rgba(255, 255, 255, 0.95)")
+    textColor?: string;            // Primary text color (default: "#1e293b")
+    secondaryTextColor?: string;   // Secondary text color (default: "#64748b")
+    position?: 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right'; // Position (default: "bottom-left")
+  };
+  // Back button styling
+  backButton?: {
+    background?: string;           // Background color (default: "rgba(255, 255, 255, 0.95)")
+    textColor?: string;            // Text color (default: "#334155")
+    border?: string;               // Border style (default: "1px solid #e2e8f0")
+    position?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'; // Position (default: "top-right")
+  };
+  // Camera and animation
+  camera?: {
+    initialZoom?: number;          // Initial zoom level (default: 1)
+    minZoom?: number;              // Minimum zoom level (default: 0.1)
+    maxZoom?: number;              // Maximum zoom level (default: 5)
+    fitPadding?: number;           // Padding when fitting graph to screen in pixels (default: 60)
+    animationDuration?: number;    // Camera animation duration in milliseconds (default: 300)
+  };
 };
 ```
 
@@ -218,6 +278,8 @@ function BasicExample() {
 
 ### Custom Node Colors
 
+Individual node colors can be set using the `color` property on each node:
+
 ```tsx
 import { Graphie } from 'graphie';
 
@@ -235,6 +297,115 @@ function ColoredGraph() {
   };
 
   return <Graphie data={data} height={500} />;
+}
+```
+
+### Configuring Graph Appearance
+
+Use the `config` prop to customize the entire graph's visual appearance:
+
+```tsx
+import { Graphie, GraphConfig } from 'graphie';
+
+function CustomStyledGraph() {
+  const data = {
+    nodes: [
+      { id: '1', label: 'Node 1' },
+      { id: '2', label: 'Node 2' },
+      { id: '3', label: 'Node 3' },
+    ],
+    edges: [
+      { source: '1', target: '2' },
+      { source: '2', target: '3' },
+    ],
+  };
+
+  const config: GraphConfig = {
+    node: {
+      defaultColor: "#8b5cf6",      // Purple nodes
+      hoveredColor: "#ec4899",       // Pink on hover
+      selectedColor: "#10b981",      // Green when selected
+      connectedColor: "#f59e0b",     // Orange for connected nodes
+      radius: 12,                    // Larger nodes
+      fontSize: 14,                  // Larger labels
+    },
+    edge: {
+      defaultColor: "#94a3b8",       // Gray edges
+      highlightedColor: "#ec4899",   // Pink highlighted edges
+      defaultWidth: 2,               // Thicker edges
+    },
+    container: {
+      background: "#0f172a",         // Dark background
+      border: "2px solid #334155",   // Custom border
+    },
+    stats: {
+      show: true,
+      position: "top-left",          // Move stats to top-left
+      background: "rgba(15, 23, 42, 0.95)",
+      textColor: "#f1f5f9",
+      secondaryTextColor: "#94a3b8",
+    },
+    backButton: {
+      position: "top-right",
+      background: "rgba(15, 23, 42, 0.95)",
+      textColor: "#f1f5f9",
+      border: "1px solid #334155",
+    },
+    camera: {
+      minZoom: 0.5,
+      maxZoom: 3,
+      fitPadding: 80,
+      animationDuration: 500,        // Slower animations
+    },
+  };
+
+  return (
+    <Graphie
+      data={data}
+      config={config}
+      height={600}
+      onNodeClick={(node) => console.log('Clicked:', node)}
+    />
+  );
+}
+```
+
+### Dark Theme Example
+
+```tsx
+import { Graphie, GraphConfig } from 'graphie';
+
+function DarkThemeGraph() {
+  const darkConfig: GraphConfig = {
+    node: {
+      defaultColor: "#60a5fa",
+      hoveredColor: "#fbbf24",
+      selectedColor: "#34d399",
+      labelColor: "#f1f5f9",
+    },
+    edge: {
+      defaultColor: "#475569",
+      highlightedColor: "#fbbf24",
+    },
+    container: {
+      background: "#0f172a",
+      border: "1px solid #1e293b",
+    },
+    stats: {
+      background: "rgba(15, 23, 42, 0.9)",
+      textColor: "#f1f5f9",
+      secondaryTextColor: "#94a3b8",
+    },
+    backButton: {
+      background: "rgba(15, 23, 42, 0.9)",
+      textColor: "#f1f5f9",
+      border: "1px solid #334155",
+    },
+  };
+
+  const data = generateSampleGraph();
+
+  return <Graphie data={data} config={darkConfig} height={600} />;
 }
 ```
 
