@@ -2,7 +2,7 @@
 
 A powerful and lightweight React graph visualization library with interactive force-directed layouts built with a custom physics simulation engine and Canvas 2D rendering.
 
-[![npm version](https://img.shields.io/npm/v/graphie.svg)](https://www.npmjs.com/package/graphie)
+[![npm version](https://img.shields.io/npm/v/@mmdalipour/graphie.svg)](https://www.npmjs.com/package/@mmdalipour/graphie)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
 ## Features
@@ -20,17 +20,17 @@ A powerful and lightweight React graph visualization library with interactive fo
 ## Installation
 
 ```bash
-npm install graphie
+npm install @mmdalipour/graphie
 # or
-yarn add graphie
+yarn add @mmdalipour/graphie
 # or
-pnpm add graphie
+pnpm add @mmdalipour/graphie
 ```
 
 ## Quick Start
 
 ```tsx
-import { Graphie, generateSampleGraph } from 'graphie';
+import { Graphie, generateSampleGraph } from '@mmdalipour/graphie';
 
 function App() {
   const graphData = generateSampleGraph();
@@ -191,7 +191,7 @@ type GraphOptions = {
 Generates a sample hierarchical graph data for testing and demonstration purposes.
 
 ```typescript
-import { generateSampleGraph } from 'graphie';
+import { generateSampleGraph } from '@mmdalipour/graphie';
 
 const sampleData = generateSampleGraph();
 ```
@@ -201,7 +201,7 @@ const sampleData = generateSampleGraph();
 Generates multiple separated graphs for demonstration of the multi-graph feature.
 
 ```typescript
-import { generateMultipleGraphs } from 'graphie';
+import { generateMultipleGraphs } from '@mmdalipour/graphie';
 
 const multiGraphData = generateMultipleGraphs();
 ```
@@ -211,7 +211,7 @@ const multiGraphData = generateMultipleGraphs();
 Gets the neighborhood subgraph of a specific node up to a certain depth.
 
 ```typescript
-import { getNeighborhood } from 'graphie';
+import { getNeighborhood } from '@mmdalipour/graphie';
 
 const neighborhood = getNeighborhood('node-1', graphData, 2);
 ```
@@ -226,7 +226,7 @@ const neighborhood = getNeighborhood('node-1', graphData, 2);
 Automatically detects disconnected graph components using a breadth-first search algorithm.
 
 ```typescript
-import { detectGraphComponents } from 'graphie';
+import { detectGraphComponents } from '@mmdalipour/graphie';
 
 const components = detectGraphComponents(graphData);
 console.log(`Found ${components.length} separated graphs`);
@@ -242,7 +242,7 @@ console.log(`Found ${components.length} separated graphs`);
 Calculates the bounding box for a set of nodes.
 
 ```typescript
-import { calculateBoundingBox } from 'graphie';
+import { calculateBoundingBox } from '@mmdalipour/graphie';
 
 const bbox = calculateBoundingBox(nodes);
 console.log(`Width: ${bbox.width}, Height: ${bbox.height}`);
@@ -258,7 +258,7 @@ console.log(`Width: ${bbox.width}, Height: ${bbox.height}`);
 ### Basic Usage
 
 ```tsx
-import { Graphie } from 'graphie';
+import { Graphie } from '@mmdalipour/graphie';
 
 function BasicExample() {
   const data = {
@@ -282,7 +282,7 @@ function BasicExample() {
 Individual node colors can be set using the `color` property on each node:
 
 ```tsx
-import { Graphie } from 'graphie';
+import { Graphie } from '@mmdalipour/graphie';
 
 function ColoredGraph() {
   const data = {
@@ -306,7 +306,7 @@ function ColoredGraph() {
 Use the `config` prop to customize the entire graph's visual appearance:
 
 ```tsx
-import { Graphie, GraphConfig } from 'graphie';
+import { Graphie, GraphConfig } from '@mmdalipour/graphie';
 
 function CustomStyledGraph() {
   const data = {
@@ -374,7 +374,7 @@ function CustomStyledGraph() {
 ### Dark Theme Example
 
 ```tsx
-import { Graphie, GraphConfig } from 'graphie';
+import { Graphie, GraphConfig } from '@mmdalipour/graphie';
 
 function DarkThemeGraph() {
   const darkConfig: GraphConfig = {
@@ -415,7 +415,7 @@ function DarkThemeGraph() {
 You can completely customize how nodes are rendered by providing a custom render function. Since Graphie uses Canvas 2D rendering, your custom function receives the canvas context and node data:
 
 ```tsx
-import { Graphie, GraphConfig, NodeRenderProps } from 'graphie';
+import { Graphie, GraphConfig, NodeRenderProps } from '@mmdalipour/graphie';
 
 function CustomNodesGraph() {
   const config: GraphConfig = {
@@ -508,7 +508,7 @@ With custom rendering, you can create:
 ### Interactive Graph with Callbacks
 
 ```tsx
-import { Graphie, Node } from 'graphie';
+import { Graphie, Node } from '@mmdalipour/graphie';
 import { useState } from 'react';
 
 function InteractiveGraph() {
@@ -548,7 +548,7 @@ function InteractiveGraph() {
 ### Dynamic Graph Updates
 
 ```tsx
-import { Graphie, GraphData } from 'graphie';
+import { Graphie, GraphData } from '@mmdalipour/graphie';
 import { useState } from 'react';
 
 function DynamicGraph() {
@@ -579,7 +579,7 @@ function DynamicGraph() {
 Graphie automatically detects and displays disconnected graph components in a single canvas. Each component is positioned in its own region and maintains independent physics simulation.
 
 ```tsx
-import { Graphie, generateMultipleGraphs, detectGraphComponents } from 'graphie';
+import { Graphie, generateMultipleGraphs, detectGraphComponents } from '@mmdalipour/graphie';
 
 function MultiGraphExample() {
   const graphData = generateMultipleGraphs();
@@ -597,7 +597,7 @@ function MultiGraphExample() {
 You can also manually define graph groups with custom positions:
 
 ```tsx
-import { Graphie, GraphData } from 'graphie';
+import { Graphie, GraphData } from '@mmdalipour/graphie';
 
 function CustomGroupedGraphs() {
   const data: GraphData = {

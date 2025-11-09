@@ -1,6 +1,6 @@
 {
-  "name": "graphie",
-  "version": "1.0.0",
+  "name": "@mmdalipour/graphie",
+  "version": "0.1.0",
   "description": "A powerful and lightweight React graph visualization library with interactive force-directed layouts",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",

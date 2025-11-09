@@ -1,7 +1,7 @@
 export interface Node {
   id: string;
   label?: string;
-  meta?: Record<string, any>;
+  meta?: Record<string, unknown>;
   x?: number;
   y?: number;
   color?: string;
@@ -11,7 +11,7 @@ export interface Edge {
   source: string;
   target: string;
   weight?: number;
-  meta?: Record<string, any>;
+  meta?: Record<string, unknown>;
 }
 
 export interface GraphData {

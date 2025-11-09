@@ -14,7 +14,7 @@ export interface SimLink {
   source: SimNode;
   target: SimNode;
   weight?: number;
-  meta?: Record<string, any>;
+  meta?: Record<string, unknown>;
 }
 
 export interface ForceSimulation {
