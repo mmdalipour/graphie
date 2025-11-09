@@ -29,6 +29,32 @@ export interface GraphGroup {
   label?: string;
 }
 
+export interface NodeRenderProps {
+  ctx: CanvasRenderingContext2D;
+  node: Node & { x: number; y: number };
+  state: {
+    isHovered: boolean;
+    isSelected: boolean;
+    isConnected: boolean;
+  };
+  config: {
+    radius: number;
+    fontSize: number;
+    scale: number;
+  };
+  colors: {
+    defaultColor: string;
+    selectedColor: string;
+    hoveredColor: string;
+    connectedColor: string;
+    borderColor: string;
+    hoveredBorderColor: string;
+    selectedBorderColor: string;
+    connectedBorderColor: string;
+    labelColor: string;
+  };
+}
+
 export interface GraphConfig {
   // Node styling
   node?: {
@@ -44,6 +70,8 @@ export interface GraphConfig {
     borderWidth?: number;
     fontSize?: number;
     labelColor?: string;
+    // Custom render function for nodes
+    render?: (props: NodeRenderProps) => void;
   };
   // Edge styling
   edge?: {

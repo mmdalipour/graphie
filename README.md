@@ -132,6 +132,7 @@ type GraphConfig = {
     borderWidth?: number;          // Border width in pixels (default: 1.5)
     fontSize?: number;             // Label font size in pixels (default: 12)
     labelColor?: string;           // Label text color (default: "#1e293b")
+    render?: (props: NodeRenderProps) => void;  // Custom node render function
   };
   // Edge styling
   edge?: {
@@ -408,6 +409,101 @@ function DarkThemeGraph() {
   return <Graphie data={data} config={darkConfig} height={600} />;
 }
 ```
+
+### Custom Node Rendering
+
+You can completely customize how nodes are rendered by providing a custom render function. Since Graphie uses Canvas 2D rendering, your custom function receives the canvas context and node data:
+
+```tsx
+import { Graphie, GraphConfig, NodeRenderProps } from 'graphie';
+
+function CustomNodesGraph() {
+  const config: GraphConfig = {
+    node: {
+      radius: 12,
+      render: ({ ctx, node, state, config, colors }: NodeRenderProps) => {
+        const { isHovered, isSelected, isConnected } = state;
+        
+        // Choose color based on state
+        let fillColor = node.color || colors.defaultColor;
+        if (isHovered) fillColor = colors.hoveredColor;
+        else if (isSelected) fillColor = colors.selectedColor;
+        else if (isConnected) fillColor = colors.connectedColor;
+        
+        // Draw custom hexagon shape
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const angle = (Math.PI / 3) * i;
+          const x = node.x + config.radius * Math.cos(angle);
+          const y = node.y + config.radius * Math.sin(angle);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = fillColor;
+        ctx.fill();
+        
+        // Optional: Add a border for selected nodes
+        if (isSelected) {
+          ctx.strokeStyle = colors.selectedBorderColor;
+          ctx.lineWidth = 2 / config.scale;
+          ctx.stroke();
+        }
+        
+        // Draw label
+        if (node.label) {
+          ctx.font = `${config.fontSize}px Inter, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillStyle = colors.labelColor;
+          ctx.fillText(node.label, node.x, node.y + config.radius + 4);
+        }
+      }
+    }
+  };
+
+  const data = generateSampleGraph();
+
+  return <Graphie data={data} config={config} height={600} />;
+}
+```
+
+**NodeRenderProps Interface:**
+
+```typescript
+interface NodeRenderProps {
+  ctx: CanvasRenderingContext2D;  // Canvas 2D context for drawing
+  node: Node & { x: number; y: number };  // Node data with position
+  state: {
+    isHovered: boolean;    // True if mouse is over this node
+    isSelected: boolean;   // True if node is selected (clicked)
+    isConnected: boolean;  // True if node is connected to hovered node
+  };
+  config: {
+    radius: number;        // Configured node radius
+    fontSize: number;      // Configured font size (already scaled)
+    scale: number;         // Current zoom scale factor
+  };
+  colors: {
+    defaultColor: string;
+    selectedColor: string;
+    hoveredColor: string;
+    connectedColor: string;
+    borderColor: string;
+    hoveredBorderColor: string;
+    selectedBorderColor: string;
+    connectedBorderColor: string;
+    labelColor: string;
+  };
+}
+```
+
+With custom rendering, you can create:
+- Different shapes (squares, hexagons, stars, etc.)
+- Icons or images rendered on nodes
+- Complex visual effects
+- Data-driven visualizations based on node metadata
+- Animated nodes
 
 ### Interactive Graph with Callbacks
 

@@ -13,6 +13,7 @@ export type {
   GraphOptions, 
   GraphieProps,
   GraphGroup,
-  GraphConfig
+  GraphConfig,
+  NodeRenderProps
 } from './types/index';
 

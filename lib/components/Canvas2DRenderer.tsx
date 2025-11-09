@@ -104,75 +104,89 @@ export const Canvas2DRenderer = ({
     const fontSize = (config.node?.fontSize || 12) / transform.scale;
     const borderWidth = (config.node?.borderWidth || 1.5) / transform.scale;
     
-    // Draw regular nodes first (batched)
-    nodes.forEach((node) => {
-      const isSelected = node.id === selectedNode;
-      const isHovered = hoveredNodeRef.current?.id === node.id;
-      const isConnected = connectedNodes.has(node.id);
-      
+    // Colors object for custom render functions
+    const colors = {
+      defaultColor: config.node?.defaultColor || "#6366f1",
+      selectedColor: config.node?.selectedColor || "#10b981",
+      hoveredColor: config.node?.hoveredColor || "#f59e0b",
+      connectedColor: config.node?.connectedColor || "#fcd34d",
+      borderColor: config.node?.borderColor || "#e2e8f0",
+      hoveredBorderColor: config.node?.hoveredBorderColor || "#fbbf24",
+      selectedBorderColor: config.node?.selectedBorderColor || "#34d399",
+      connectedBorderColor: config.node?.connectedBorderColor || "#fde68a",
+      labelColor: config.node?.labelColor || "#1e293b",
+    };
+    
+    // Default node renderer
+    const defaultNodeRenderer = (
+      node: SimNode,
+      isSelected: boolean,
+      isHovered: boolean,
+      isConnected: boolean
+    ) => {
       if (!isSelected && !isHovered && !isConnected) {
-        // Node fill
+        // Regular node
         ctx.beginPath();
         ctx.arc(node.x, node.y, nodeRadius, 0, 2 * Math.PI);
-        ctx.fillStyle = node.color || config.node?.defaultColor || "#6366f1";
+        ctx.fillStyle = node.color || colors.defaultColor;
         ctx.fill();
-        
-        // Node border
-        ctx.strokeStyle = config.node?.borderColor || "#e2e8f0";
+        ctx.strokeStyle = colors.borderColor;
         ctx.lineWidth = borderWidth;
         ctx.stroke();
-      }
-    });
-    
-    // Draw connected nodes (highlighted with lighter shade of hovered node)
-    nodes.forEach((node) => {
-      const isConnected = connectedNodes.has(node.id);
-      const isSelected = node.id === selectedNode;
-      const isHovered = hoveredNodeRef.current?.id === node.id;
-      
-      if (isConnected && !isSelected && !isHovered) {
+      } else if (isConnected && !isSelected && !isHovered) {
+        // Connected node
         ctx.beginPath();
         ctx.arc(node.x, node.y, nodeRadius, 0, 2 * Math.PI);
-        ctx.fillStyle = node.color || config.node?.connectedColor || "#fcd34d";
+        ctx.fillStyle = node.color || colors.connectedColor;
         ctx.fill();
-        // No border for connected nodes on hover
-      }
-    });
-    
-    // Draw selected/hovered nodes (on top)
-    nodes.forEach((node) => {
-      const isSelected = node.id === selectedNode;
-      const isHovered = hoveredNodeRef.current?.id === node.id;
-      
-      if (isSelected || isHovered) {
+      } else if (isSelected || isHovered) {
+        // Selected/hovered node
         ctx.beginPath();
         ctx.arc(node.x, node.y, nodeRadius, 0, 2 * Math.PI);
-        
-        // Better color distinction
-        if (isHovered) {
-          ctx.fillStyle = node.color || config.node?.hoveredColor || "#f59e0b";
-        } else {
-          ctx.fillStyle = node.color || config.node?.selectedColor || "#10b981";
-        }
+        ctx.fillStyle = node.color || (isHovered ? colors.hoveredColor : colors.selectedColor);
         ctx.fill();
         
-        // Draw border only for selected nodes, not hovered
+        // Border only for selected nodes, not hovered
         if (isSelected && !isHovered) {
-          ctx.strokeStyle = config.node?.selectedBorderColor || "#34d399";
-          ctx.lineWidth = (borderWidth * 1.6);
+          ctx.strokeStyle = colors.selectedBorderColor;
+          ctx.lineWidth = borderWidth * 1.6;
           ctx.stroke();
         }
       }
-    });
-    
-    // Draw all labels (batched text rendering)
-    ctx.font = `${fontSize}px Inter, sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillStyle = config.node?.labelColor || "#1e293b";
-    nodes.forEach((node) => {
+      
+      // Draw label
       if (node.label) {
+        ctx.font = `${fontSize}px Inter, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = colors.labelColor;
         ctx.fillText(node.label, node.x, node.y + nodeRadius + 4);
+      }
+    };
+    
+    // Render all nodes
+    const customRender = config.node?.render;
+    nodes.forEach((node) => {
+      const isSelected = node.id === selectedNode;
+      const isHovered = hoveredNodeRef.current?.id === node.id;
+      const isConnected = connectedNodes.has(node.id);
+      
+      if (customRender) {
+        // Use custom render function
+        customRender({
+          ctx,
+          node,
+          state: { isHovered, isSelected, isConnected },
+          config: {
+            radius: nodeRadius,
+            fontSize,
+            scale: transform.scale,
+          },
+          colors,
+        });
+      } else {
+        // Use default renderer
+        defaultNodeRenderer(node, isSelected, isHovered, isConnected);
       }
     });
 

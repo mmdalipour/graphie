@@ -92,6 +92,38 @@ const Index = () => {
               selectedColor: "#10b981",
               connectedColor: "#fcd34d",
               radius: 8,
+              // Custom node renderer example (commented out - uncomment to test)
+              // render: ({ ctx, node, state, config, colors }) => {
+              //   const { isHovered, isSelected, isConnected } = state;
+              //   
+              //   // Choose color based on state
+              //   let fillColor = node.color || colors.defaultColor;
+              //   if (isHovered) fillColor = colors.hoveredColor;
+              //   else if (isSelected) fillColor = colors.selectedColor;
+              //   else if (isConnected) fillColor = colors.connectedColor;
+              //   
+              //   // Draw custom hexagon shape
+              //   ctx.beginPath();
+              //   for (let i = 0; i < 6; i++) {
+              //     const angle = (Math.PI / 3) * i;
+              //     const x = node.x + config.radius * Math.cos(angle);
+              //     const y = node.y + config.radius * Math.sin(angle);
+              //     if (i === 0) ctx.moveTo(x, y);
+              //     else ctx.lineTo(x, y);
+              //   }
+              //   ctx.closePath();
+              //   ctx.fillStyle = fillColor;
+              //   ctx.fill();
+              //   
+              //   // Draw label
+              //   if (node.label) {
+              //     ctx.font = `${config.fontSize}px Inter, sans-serif`;
+              //     ctx.textAlign = "center";
+              //     ctx.textBaseline = "top";
+              //     ctx.fillStyle = colors.labelColor;
+              //     ctx.fillText(node.label, node.x, node.y + config.radius + 4);
+              //   }
+              // }
             },
             edge: {
               defaultColor: "#94a3b8",
